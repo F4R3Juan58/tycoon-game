@@ -6,6 +6,74 @@ import Stats from "./Stats";
 import Achievements from "./Achievements";
 import { db } from "../db";
 
+const BULK_OPTIONS = ["1", "10", "100", "max"];
+
+const simulatePurchase = (upgrade, quantity) => {
+  const escalado = upgrade.escalado ?? 1.15;
+  let cost = upgrade.costo;
+  let totalCost = 0;
+
+  for (let i = 0; i < quantity; i += 1) {
+    totalCost += cost;
+    cost = Math.floor(cost * escalado);
+  }
+
+  return { totalCost, nextCost: cost };
+};
+
+const calculateBulkPlan = (upgrade, mode, dineroDisponible) => {
+  const escalado = upgrade.escalado ?? 1.15;
+
+  if (mode === "max") {
+    let totalCost = 0;
+    let nextCost = upgrade.costo;
+    let quantity = 0;
+
+    while (dineroDisponible >= totalCost + nextCost) {
+      totalCost += nextCost;
+      quantity += 1;
+      nextCost = Math.floor(nextCost * escalado);
+    }
+
+    return {
+      quantityToBuy: quantity,
+      canBuy: quantity > 0,
+      totalCost: quantity > 0 ? totalCost : 0,
+      requiredCost: totalCost,
+      nextCost: quantity > 0 ? nextCost : upgrade.costo,
+      affordableCount: quantity,
+    };
+  }
+
+  const requested = Number(mode) || 1;
+  const { totalCost: requiredCost, nextCost } = simulatePurchase(upgrade, requested);
+  const canBuy = dineroDisponible >= requiredCost;
+
+  let affordableCount = requested;
+  if (!canBuy) {
+    let runningTotal = 0;
+    let cost = upgrade.costo;
+    let count = 0;
+
+    while (runningTotal + cost <= dineroDisponible) {
+      runningTotal += cost;
+      count += 1;
+      cost = Math.floor(cost * escalado);
+    }
+
+    affordableCount = count;
+  }
+
+  return {
+    quantityToBuy: canBuy ? requested : 0,
+    canBuy,
+    totalCost: canBuy ? requiredCost : 0,
+    requiredCost,
+    nextCost: canBuy ? nextCost : upgrade.costo,
+    affordableCount,
+  };
+};
+
 export default function Game() {
   // --- Estado principal ---
   const [dinero, setDinero] = useState(0);
@@ -22,6 +90,7 @@ export default function Game() {
 
   // Tabs: clicks | mejoras | logros | ajustes
   const [tab, setTab] = useState("clicks");
+  const [bulkMode, setBulkMode] = useState("1");
 
   // --- Cargar progreso ---
   useEffect(() => {
@@ -96,59 +165,70 @@ export default function Game() {
     setClicks((c) => c + 1);
   };
 
-  // --- Comprar mejora (incluye escalado de coste y tipo "click") ---
+  // --- Comprar mejora con compra múltiple ---
   const comprarMejora = (upgrade) => {
-    if (dinero >= upgrade.costo) {
-      setDinero((d) => Math.floor(d - upgrade.costo));
+    const plan = calculateBulkPlan(upgrade, bulkMode, dinero);
 
-      switch (upgrade.tipo) {
-        case "produccion":
-          setProduccion((p) => p + (upgrade.produccionExtra || 0));
-          break;
-        case "multiplicador":
-          setProduccion((p) => Math.floor(p * (upgrade.multiplicador || 1)));
-          break;
-        case "descuento":
-          setUpgrades((prev) =>
-            prev.map((up) =>
-              up.id !== upgrade.id
-                ? {
-                    ...up,
-                    costo: Math.floor(
-                      up.costo * (1 - (upgrade.descuento || 0))
-                    ),
-                  }
-                : up
-            )
-          );
-          break;
-        case "bonus":
-          setProduccion((p) => p + (upgrade.bonusBase || 0));
-          break;
-        case "click":
-          setClickPower((c) => c + (upgrade.clickExtra || 0));
-          break;
-        default:
-          break;
-      }
-
-      setCompras((prev) => ({
-        ...prev,
-        [upgrade.id]: (prev[upgrade.id] || 0) + 1,
-      }));
-
-      // Escalado del coste de la mejora comprada
-      setUpgrades((prev) =>
-        prev.map((up) =>
-          up.id === upgrade.id
-            ? {
-                ...up,
-                costo: Math.floor(up.costo * (up.escalado || 1.15)),
-              }
-            : up
-        )
-      );
+    if (!plan.canBuy || plan.quantityToBuy === 0) {
+      return;
     }
+
+    const { quantityToBuy: quantity, totalCost, nextCost } = plan;
+
+    setDinero((d) => Math.floor(d - totalCost));
+
+    switch (upgrade.tipo) {
+      case "produccion":
+        setProduccion((p) => p + (upgrade.produccionExtra || 0) * quantity);
+        break;
+      case "multiplicador":
+        setProduccion((p) => {
+          let resultado = p;
+          const multiplicador = upgrade.multiplicador || 1;
+          for (let i = 0; i < quantity; i += 1) {
+            resultado = Math.floor(resultado * multiplicador);
+          }
+          return resultado;
+        });
+        break;
+      case "bonus":
+        setProduccion((p) => p + (upgrade.bonusBase || 0) * quantity);
+        break;
+      case "click":
+        setClickPower((c) => c + (upgrade.clickExtra || 0) * quantity);
+        break;
+      default:
+        break;
+    }
+
+    setCompras((prev) => ({
+      ...prev,
+      [upgrade.id]: (prev[upgrade.id] || 0) + quantity,
+    }));
+
+    setUpgrades((prev) =>
+      prev.map((up) => {
+        if (up.id === upgrade.id) {
+          return {
+            ...up,
+            costo: nextCost,
+          };
+        }
+
+        if (upgrade.tipo === "descuento") {
+          const descuento = upgrade.descuento || 0;
+          if (descuento > 0) {
+            let nuevoCosto = up.costo;
+            for (let i = 0; i < quantity; i += 1) {
+              nuevoCosto = Math.max(1, Math.floor(nuevoCosto * (1 - descuento)));
+            }
+            return { ...up, costo: nuevoCosto };
+          }
+        }
+
+        return up;
+      })
+    );
   };
 
   // --- Verificar logros de la run y aplicar recompensas ---
@@ -304,10 +384,9 @@ export default function Game() {
 
         <div className="status-bar">
           <span className="badge">💵 <b>{Math.floor(dinero).toLocaleString()}</b></span>
-          <span className="badge">⚡ Prod/s: <b>{produccion}</b></span>
-          <span className="badge">💥 Click: <b>{clickPower}</b></span>
-          <span className="badge">🔥 Prestigio: <b>{prestigio}</b> (+{prestigio * 10}%)</span>
-          <span className="badge">🔄 Coste: <b>{nextPrestigeCost.toLocaleString()}</b></span>
+          <span className="badge">⚡ <b>{produccion}</b></span>
+          <span className="badge">💥 <b>{clickPower}</b></span>
+          <span className="badge">🔥 <b>{prestigio}</b> (+{prestigio * 10}%)</span>
         </div>
 
         {/* Tabs */}
@@ -368,51 +447,74 @@ export default function Game() {
       )}
 
       {tab === "mejoras" && (
-  <div className="card">
-    <h2>Mejoras</h2>
-    <div className="row" style={{ alignItems: "flex-start" }}>
-      
-      {/* Columna izquierda: mejoras disponibles */}
-      <div className="upgrades" style={{ flex: 2 }}>
-        {upgrades.map((up) => (
-          <div key={up.id} className="upgrade">
-            <div className="upgrade__title">
-              {up.nombre} ({compras[up.id] || 0})
-            </div>
-            <div className="upgrade__meta">
-              Costo: {up.costo.toLocaleString()} 💵
-            </div>
-            <UpgradeButton upgrade={up} onBuy={() => comprarMejora(up)} />
-          </div>
-        ))}
-      </div>
-
-      {/* Columna derecha: mejoras compradas */}
-      <div style={{ flex: 1, marginLeft: "16px" }}>
-        <h3>Compradas</h3>
-        {upgrades.map((up) => (
-          <p key={up.id} style={{ margin: "6px 0" }}>
-            {up.nombre}: <strong>{compras[up.id] || 0}</strong>
-          </p>
-        ))}
-      </div>
-    </div>
-  </div>
-)}
-
-
-      {tab === "logros" && (
         <div className="card">
-          <h2>Logros</h2>
-          <Achievements
-            achievements={achievementsData.filter((a) => !archivedAchievements.includes(a.id))}
-            unlocked={unlockedAchievements}
-          />
-          {archivedAchievements.length > 0 && (
-            <p style={{ opacity: 0.7, marginTop: 8 }}>
-              (Algunos logros ya no se muestran porque se retiraron tras hacer prestigio)
-            </p>
-          )}
+          <div className="upgrade-card__header">
+            <h2>Mejoras</h2>
+            <div className="bulk-toggle" role="group" aria-label="Cantidad por compra">
+              {BULK_OPTIONS.map((option) => {
+                const isActive = bulkMode === option;
+                const label = option === "max" ? "Max" : `x${option}`;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`bulk-toggle__option ${isActive ? "bulk-toggle__option--active" : ""}`}
+                    aria-pressed={isActive}
+                    onClick={() => setBulkMode(option)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="row upgrades-layout">
+            {/* Columna izquierda: mejoras disponibles */}
+            <div className="upgrades upgrades-layout__list">
+              {upgrades.map((up) => {
+                const plan = calculateBulkPlan(up, bulkMode, dinero);
+                const isMaxMode = bulkMode === "max";
+                const costPreview = isMaxMode ? plan.totalCost : plan.requiredCost;
+                const formattedCost = costPreview > 0 ? `${costPreview.toLocaleString()} 💵` : "—";
+                const bulkLabel = isMaxMode ? `(${plan.affordableCount})` : `(${bulkMode})`;
+
+                let secondaryText = "";
+                if (isMaxMode) {
+                  secondaryText = plan.canBuy
+                    ? `Costo total: ${formattedCost}`
+                    : "Sin fondos suficientes";
+                } else {
+                  secondaryText = plan.canBuy
+                    ? `Costo total: ${formattedCost}`
+                    : `Necesitas: ${formattedCost}`;
+                }
+
+                const disabledReason = plan.canBuy
+                  ? ""
+                  : !isMaxMode && plan.affordableCount > 0
+                    ? ""
+                    : "";
+
+                return (
+                  <div key={up.id} className="upgrade">
+                    <div className="upgrade__title">
+                      {up.nombre} ({compras[up.id] || 0})
+                    </div>
+                    <UpgradeButton
+                      upgrade={up}
+                      onBuy={() => comprarMejora(up)}
+                      canBuy={plan.canBuy && plan.quantityToBuy > 0}
+                      bulkLabel={bulkLabel}
+                      secondaryText={secondaryText}
+                      disabledReason={disabledReason}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+          </div>
         </div>
       )}
 
@@ -431,3 +533,4 @@ export default function Game() {
     </div>
   );
 }
+
