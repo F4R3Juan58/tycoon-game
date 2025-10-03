@@ -5,6 +5,7 @@ import UpgradeButton from "./UpgradeButton";
 import Stats from "./Stats";
 import Achievements from "./Achievements";
 import { db } from "../db";
+import { formatNumber } from "../utils/numberFormat";
 
 const BULK_OPTIONS = ["1", "10", "100", "max"];
 
@@ -383,7 +384,7 @@ export default function Game() {
         <div className="brand">💰 Tycoon Game</div>
 
         <div className="status-bar">
-          <span className="badge">💵 <b>{Math.floor(dinero).toLocaleString()}</b></span>
+          <span className="badge">💵 <b>{formatNumber(Math.floor(dinero), { useFloor: true })}</b></span>
           <span className="badge">⚡ <b>{produccion}</b></span>
           <span className="badge">💥 <b>{clickPower}</b></span>
           <span className="badge">🔥 <b>{prestigio}</b> (+{prestigio * 10}%)</span>
@@ -413,7 +414,7 @@ export default function Game() {
             <div className="prestige__row">
               <span>Siguiente prestigio</span>
               <span>
-                {Math.min(dinero, nextPrestigeCost).toLocaleString()} / {nextPrestigeCost.toLocaleString()} 💵
+                {formatNumber(Math.min(dinero, nextPrestigeCost), { useFloor: true })} / {formatNumber(nextPrestigeCost, { useFloor: true })} 💵
                 &nbsp;({prestigeProgress}%)
               </span>
             </div>
@@ -533,4 +534,6 @@ export default function Game() {
     </div>
   );
 }
+
+
 

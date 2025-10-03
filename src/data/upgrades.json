@@ -1,58 +1,98 @@
 [
-    {
-      "id": 1,
-      "nombre": "Click Mejorado",
-      "costo": 10,
-      "clickExtra": 1,
-      "tipo": "click",
-      "escalado": 1.2
-    },
   {
-    "id": 2,
-    "nombre": "Empleado",
-    "costo": 50,
-    "produccionExtra": 1,
-    "tipo": "produccion",
-    "escalado": 1.15
-  },
-  {
-    "id": 3,
-    "nombre": "Máquina",
-    "costo": 100,
-    "produccionExtra": 5,
-    "tipo": "produccion",
-    "escalado": 1.15
-  },
-  {
-    "id": 4,
-    "nombre": "Publicidad en TV",
-    "costo": 150,
-    "produccionExtra": 10,
-    "tipo": "produccion",
+    "id": 1,
+    "nombre": "Click Mejorado",
+    "costo": 10,
+    "clickExtra": 1,
+    "tipo": "click",
     "escalado": 1.25
   },
   {
-    "id": 5,
-    "nombre": "Negociar proveedores",
-    "costo": 200,
-    "produccionExtra": 25,
+    "id": 2,
+    "nombre": "Mini Tienda",
+    "costo": 30,
+    "produccionExtra": 2,
     "tipo": "produccion",
-    "escalado": 1.2
+    "escalado": 1.12
+  },
+  {
+    "id": 3,
+    "nombre": "Equipo Junior",
+    "costo": 75,
+    "produccionExtra": 5,
+    "tipo": "produccion",
+    "escalado": 1.12
+  },
+  {
+    "id": 4,
+    "nombre": "Campaña Regional",
+    "costo": 180,
+    "bonusBase": 12,
+    "tipo": "bonus",
+    "escalado": 1.16
+  },
+  {
+    "id": 5,
+    "nombre": "Automatización Básica",
+    "costo": 400,
+    "produccionExtra": 20,
+    "tipo": "produccion",
+    "escalado": 1.18
   },
   {
     "id": 6,
-    "nombre": "Gerente experto",
-    "costo": 250,
-    "produccionExtra": 50,
+    "nombre": "Centro Logístico",
+    "costo": 900,
+    "produccionExtra": 45,
     "tipo": "produccion",
     "escalado": 1.2
   },
   {
     "id": 7,
-    "nombre": "Gerente experto",
-    "costo": 500,
-    "produccionExtra": 100,
+    "nombre": "Acuerdos Mayoristas",
+    "costo": 1400,
+    "descuento": 0.05,
+    "tipo": "descuento",
+    "escalado": 1.28
+  },
+  {
+    "id": 8,
+    "nombre": "Fábrica Inteligente",
+    "costo": 2100,
+    "produccionExtra": 90,
     "tipo": "produccion",
-    "escalado": 1.2
+    "escalado": 1.22
+  },
+  {
+    "id": 9,
+    "nombre": "Consultora Operativa",
+    "costo": 3000,
+    "multiplicador": 1.15,
+    "tipo": "multiplicador",
+    "escalado": 1.3
+  },
+  {
+    "id": 10,
+    "nombre": "Cadena Nacional",
+    "costo": 4400,
+    "produccionExtra": 200,
+    "tipo": "produccion",
+    "escalado": 1.24
+  },
+  {
+    "id": 11,
+    "nombre": "Investigación Avanzada",
+    "costo": 6200,
+    "bonusBase": 320,
+    "tipo": "bonus",
+    "escalado": 1.26
+  },
+  {
+    "id": 12,
+    "nombre": "IA Autónoma",
+    "costo": 11000,
+    "produccionExtra": 520,
+    "tipo": "produccion",
+    "escalado": 1.27
   }
 ]
