@@ -1,0 +1,43 @@
+[
+  {
+    "id": 1,
+    "nombre": "Primer click",
+    "descripcion": "Genera dinero manualmente por primera vez",
+    "tipo": "dineroClick",
+    "meta": 1,
+    "recompensa": { "dinero": 50 }
+  },
+  {
+    "id": 2,
+    "nombre": "Pequeño inversionista",
+    "descripcion": "Alcanza 100 💵",
+    "tipo": "dineroTotal",
+    "meta": 100,
+    "recompensa": { "produccion": 2 }
+  },
+  {
+    "id": 3,
+    "nombre": "Industrial",
+    "descripcion": "Compra 10 máquinas",
+    "tipo": "compra",
+    "objetivo": 2,
+    "meta": 10,
+    "recompensa": { "dinero": 500 }
+  },
+  {
+    "id": 4,
+    "nombre": "Magnate",
+    "descripcion": "Alcanza 10,000 💵",
+    "tipo": "dineroTotal",
+    "meta": 10000,
+    "recompensa": { "prestigio": 1 }
+  },
+  {
+    "id": 5,
+    "nombre": "Clicker experto",
+    "descripcion": "Haz 100 clicks manuales",
+    "tipo": "dineroClick",
+    "meta": 100,
+    "recompensa": { "produccion": 5 }
+  }
+]

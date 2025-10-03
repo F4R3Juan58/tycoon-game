@@ -1,0 +1,6 @@
+{
+  "appId": "com.f4r3.tycoon",
+  "appName": "F4R3-DEMO",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
